@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Parking Helper – Prototype Demo</title>
+<style>
+:root{--navy:#163b63;--blue:#2563a6;--bg:#f3f6fa;--ink:#172334;--muted:#475569;--green:#18794e;--red:#b42318;--line:#dce4ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.15rem}.tag{font-size:.8rem;opacity:.85}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:white;cursor:pointer;font-weight:650}
+button.secondary{background:#e7eef7;color:var(--navy);border:1px solid #cad8e8}button.danger{background:#fff0ef;color:var(--red);border:1px solid #f2c3bf}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b84b;outline-offset:3px}
+main{max-width:1050px;margin:26px auto;padding:0 16px}.notice{background:#fff7e6;border:1px solid #f0d49b;padding:12px 14px;border-radius:12px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 12px #1723340b}
+h1{font-size:1.8rem;margin:.2rem 0 .5rem}h2{font-size:1.15rem;margin:.1rem 0 .7rem}.muted{color:var(--muted)}.status{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:.82rem;font-weight:700;background:#e8f5ed;color:var(--green)}.status.full{background:#fff0ef;color:var(--red)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.space{justify-content:space-between}.hidden{display:none!important}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.zone{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+label{display:block;font-weight:650;margin:10px 0 5px}input,select{width:100%;padding:11px;border:1px solid #bdc9d7;border-radius:9px;background:white}
+.chatlog{height:210px;overflow:auto;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+.msg{padding:9px 11px;border-radius:12px;margin:7px 0;max-width:90%;white-space:pre-wrap}.bot{background:#e7eef7}.user{background:#dff3e7;margin-left:auto}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:26px}
+[dir=rtl] .user{margin-left:0;margin-right:auto}[dir=rtl] header{flex-direction:row-reverse}
+</style></head><body>
+<header><div><div class="brand">🅿 Campus Parking Helper</div><div class="tag" id="subtag">Find a suitable campus parking zone</div></div>
+<div class="row"><button class="secondary" id="langBtn" onclick="toggleLang()">العربية</button><button class="secondary" onclick="show('home')">Home</button></div></header>
+<main>
+<div class="notice"><b>Prototype demonstration:</b> Parking availability below is simulated. This demo is not connected to campus sensors, a live parking database, or a reservation service.</div>
+<section id="home">
+<h1 id="welcome">Find campus parking with less guesswork.</h1><p class="muted" id="intro">Review the demonstration zones, compare options, or ask for help.</p>
+<div class="grid">
+<div class="card"><h2 id="zonesTitle">Parking zones</h2><div id="zoneList"></div></div>
+<div class="card"><h2 id="recommendTitle">Smart parking recommendation</h2><p class="muted" id="recommendDesc">Choose a destination and get a transparent suggestion based on the demo data.</p>
+<label id="destLabel" for="destination">Destination</label><select id="destination"><option value="Library">Library</option><option value="Main Lecture Hall">Main Lecture Hall</option><option value="Student Center">Student Center</option></select>
+<button onclick="recommend()" id="recommendBtn">Recommend a zone</button><p id="recommendOut" aria-live="polite"></p></div>
+</div>
+<nav><button onclick="show('assistant')" id="assistantBtn">Ask parking assistant</button><button class="secondary" onclick="show('help')" id="helpBtn">How it works</button></nav>
+</section>
+<section id="details" class="hidden"><div class="card"><button class="secondary" onclick="show('home')" id="backBtn">← Back</button><h1 id="detailName"></h1><p id="detailStatus"></p><p id="detailInfo"></p><div class="row"><button onclick="selectZone()" id="selectBtn">Select this zone</button><button class="secondary" onclick="show('assistant')" id="askBtn">Ask assistant</button></div></div></section>
+<section id="error" class="hidden"><div class="card"><h1 id="errorTitle">This option is unavailable</h1><p id="errorText">The selected demonstration zone is marked full. No spaces are available in this zone in the simulated data. View available zones to continue.</p><div class="row"><button onclick="show('home')" id="altBtn">View available zones</button><button class="secondary" onclick="show('details')" id="retryBtn">Review selected zone</button></div></div></section>
+<section id="assistant" class="hidden"><div class="card"><button class="secondary" onclick="show('home')" id="assistantBack">← Back</button><h1 id="assistantHeading">Parking assistant</h1><p class="muted" id="assistantIntro">Ask about the demonstration parking information. Unverified live information will not be invented.</p><div class="chatlog" id="chatlog" aria-live="polite"><div class="msg bot">Hello! Ask me which demo zone is available or what to do if a zone is full.</div></div><div class="row"><input id="question" placeholder="e.g. Zone A is full. What can I do?" onkeydown="if(event.key==='Enter')ask()"><button onclick="ask()" id="sendBtn">Send</button></div></div></section>
+<section id="help" class="hidden"><div class="card"><button class="secondary" onclick="show('home')">← Back</button><h1 id="helpHeading">How this prototype works</h1><p id="helpText">Select a zone to review its status. If it is full, the prototype offers a route back to other zones. The recommendation and assistant use only the simulated zone data shown here.</p></div></section>
+</main><footer>Campus Parking Helper · AI418 Group 02 · Demonstration prototype · Simulated data</footer>
+<script>
+const zones=[
+{id:"A",name:"Zone A",available:0,total:40,walk:4,near:"Library",info:"Near the Library"},
+{id:"B",name:"Zone B",available:12,total:35,walk:7,near:"Main Lecture Hall",info:"Near the Main Lecture Hall"},
+{id:"C",name:"Zone C",available:6,total:28,walk:5,near:"Student Center",info:"Near the Student Center"}
+];
+let selected=zones[0],lang="en";
+const $=id=>document.getElementById(id);
+function show(which){["home","details","error","assistant","help"].forEach(x=>$(x).classList.toggle("hidden",x!==which))}
+function renderZones(){
+$("zoneList").innerHTML=zones.map(z=>`<div class="zone"><div><b>${z.name}</b><div class="muted">${z.info} · ${z.walk} min demo walk</div><span class="status ${z.available===0?"full":""}">${lang==="en"?(z.available===0?"Availability: Full":"Availability: "+z.available+" spaces"):(z.available===0?"حالة التوفر: ممتلئ":"حالة التوفر: "+z.available+" أماكن")}</span></div><button class="secondary" onclick="openZone('${z.id}')">${lang==="en"?"View":"عرض"}</button></div>`).join("");
+}
+function openZone(id){selected=zones.find(z=>z.id===id);$("detailName").textContent=selected.name;$("detailStatus").textContent=selected.available===0?"Status: Full (demonstration data)":`Status: ${selected.available} spaces available (demonstration data)`;$("detailInfo").textContent=selected.info+`. Estimated walk: ${selected.walk} minutes (demonstration value).`;show("details")}
+function selectZone(){if(selected.available===0)show("error");else{ $("detailStatus").textContent="Selected for this demonstration. No space is reserved."; $("detailInfo").textContent="This prototype does not reserve or guarantee a parking space."}}
+function recommend(){
+const dest=$("destination").value;
+const candidates=zones.filter(z=>z.available>0).sort((a,b)=>Math.abs(a.walk-(dest==="Library"?4:dest==="Main Lecture Hall"?6:5))-Math.abs(b.walk-(dest==="Library"?4:dest==="Main Lecture Hall"?6:5)));
+const best=candidates[0];
+$("recommendOut").textContent=best?`Suggested: ${best.name}. It has ${best.available} demo spaces and an estimated ${best.walk}-minute walk. This is based only on simulated values, not live occupancy.`:"No suitable zone in demo data.";
+}
+function addMsg(txt,who){let d=document.createElement("div");d.className="msg "+who;d.textContent=txt;$("chatlog").appendChild(d);$("chatlog").scrollTop=$("chatlog").scrollHeight}
+function ask(){
+let q=$("question").value.trim();if(!q)return;addMsg(q,"user");$("question").value="";
+let l=q.toLowerCase(),answer;
+if(l.includes("live")||l.includes("real-time")||l.includes("sensor")) answer="This demonstration is not connected to live campus sensors or a parking database, so I cannot verify real-time occupancy.";
+else if(l.includes("zone a")||l.includes("full")||l.includes("unavailable")) answer="Zone A is marked full in the simulated data. You can review Zone B (12 demo spaces) or Zone C (6 demo spaces). Select a zone to inspect its details.";
+else if(l.includes("recommend")||l.includes("where")||l.includes("available")) answer="Based on the simulated data, Zone B has 12 spaces and Zone C has 6. Choose based on your destination; these figures are not live.";
+else answer="I can help with the demonstration zone statuses and recovery steps. I cannot verify live occupancy, reservations, or campus restrictions.";
+setTimeout(()=>addMsg(answer,"bot"),180);
+}
+function toggleLang(){
+lang=lang==="en"?"ar":"en";document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+$("langBtn").textContent=lang==="en"?"العربية":"English";
+if(lang==="ar"){
+ $("errorTitle").textContent="هذا الخيار غير متاح";
+ $("errorText").textContent="منطقة المواقف المحددة ممتلئة حسب البيانات التجريبية. لا توجد أماكن متاحة هنا. اعرضي المناطق المتاحة للمتابعة.";
+ $("altBtn").textContent="عرض المواقف المتاحة";
+$("subtag").textContent="اعثر على موقف مناسب داخل الحرم الجامعي";$("welcome").textContent="اعثر على موقف للسيارة بسهولة";$("intro").textContent="استعرض المواقف التجريبية أو اطلب المساعدة.";
+$("zonesTitle").textContent="مناطق المواقف";$("recommendTitle").textContent="اقتراح موقف ذكي";$("recommendDesc").textContent="اختر وجهتك للحصول على اقتراح بناءً على بيانات العرض التجريبي.";
+$("destLabel").textContent="الوجهة";$("recommendBtn").textContent="اقترح موقفاً";$("assistantBtn").textContent="اسأل مساعد المواقف";$("helpBtn").textContent="طريقة الاستخدام";
+}else{
+ $("errorTitle").textContent="This option is unavailable";
+ $("errorText").textContent="The selected demonstration zone is marked full. No spaces are available in this zone in the simulated data. View available zones to continue.";
+ $("altBtn").textContent="View available zones";
+$("subtag").textContent="Find a suitable campus parking zone";$("welcome").textContent="Find campus parking with less guesswork.";$("intro").textContent="Review the demonstration zones, compare options, or ask for help.";
+$("zonesTitle").textContent="Parking zones";$("recommendTitle").textContent="Smart parking recommendation";$("recommendDesc").textContent="Choose a destination and get a transparent suggestion based on the demo data.";
+$("destLabel").textContent="Destination";$("recommendBtn").textContent="Recommend a zone";$("assistantBtn").textContent="Ask parking assistant";$("helpBtn").textContent="How it works";
+}
+renderZones();
+}
+renderZones();
+</script></body></html>
